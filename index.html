@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ทดลองแพลตฟอร์ม S01</title>
+<style>
+  @font-face { font-family: "TH Sarabun New"; src: url(fonts/THSarabunNew.woff2) format("woff2"); font-weight: 400; }
+  @font-face { font-family: "TH Sarabun New"; src: url(fonts/THSarabunNewBold.woff2) format("woff2"); font-weight: 700; }
+  :root { --bg:#f6f5f2; --card:#fff; --ink:#1d1d1b; --muted:#6b6a66; --line:#dedcd6; --ok:#1f7a3a; --okbg:#e6f3ea; --bad:#a3271f; --badbg:#fbe9e7; --wait:#8a6d00; --waitbg:#fdf6dc; --acc:#1f4e8c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font: 20px/1.45 "TH Sarabun New", sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 34px; margin: 0 0 4px; }
+  h2 { font-size: 26px; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 14px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 6px 8px; vertical-align: top; }
+  th { font-weight: 700; color: var(--muted); }
+  td.n { width: 40px; font-weight: 700; }
+  td.st { width: 110px; }
+  .pill { display:inline-block; padding: 0 10px; border-radius: 99px; font-weight:700; }
+  .PASS { background: var(--okbg); color: var(--ok); }
+  .FAIL { background: var(--badbg); color: var(--bad); }
+  .WAIT { background: var(--waitbg); color: var(--wait); }
+  button { font: inherit; font-size: 19px; padding: 2px 14px; border-radius: 8px; border: 1px solid var(--acc); background: #fff; color: var(--acc); cursor: pointer; margin: 3px 6px 3px 0; }
+  button.primary { background: var(--acc); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
+  input[type=email], textarea { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  textarea { width: 100%; min-height: 90px; }
+  .log { font: 14px/1.4 ui-monospace, Menlo, monospace; background: #faf9f7; border: 1px solid var(--line); border-radius: 8px; padding: 8px; white-space: pre-wrap; max-height: 220px; overflow: auto; margin-top: 8px; }
+  .hello { font-size: 28px; font-weight: 700; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  label { margin-right: 14px; }
+  .muted { color: var(--muted); }
+</style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="config.js"></script>
+</head>
+<body>
+<main>
+  <h1>ทดลองแพลตฟอร์ม Google ก่อนสร้างระบบจริง (S01)</h1>
+  <p class="sub">หน้านี้เป็นของทดลอง ใช้ข้อมูลสมมุติเท่านั้น และจะถูกลบทิ้งเมื่อครูตอบ "ผ่าน S01"</p>
+
+  <section class="card">
+    <h2>ตารางผล 11 ข้อ</h2>
+    <table id="results"><thead><tr><th>ข้อ</th><th>สิ่งที่พิสูจน์</th><th>ผล</th><th>ตัวเลข / หลักฐาน</th></tr></thead><tbody></tbody></table>
+    <p><button id="btnExport">คัดลอกผลทั้งหมด (ไม่มีชื่อ/อีเมล)</button> <button id="btnReset">ล้างผลในเครื่องนี้</button></p>
+  </section>
+
+  <section class="card">
+    <h2>ข้อ 2–4 · ล็อกอินด้วยบัญชีโรงเรียน</h2>
+    <div class="hello" id="hello">ยังไม่ได้ล็อกอิน</div>
+    <p><label><input type="checkbox" id="shortTtl"> ล็อกอินแบบอายุสั้น 60 วินาที (ใช้ทดสอบข้อ 4)</label></p>
+    <div id="gsiBtn"></div>
+    <p>
+      <button id="btnWhoami">ถามหลังบ้านว่าฉันคือใคร</button>
+      <button id="btnTamper">ลองแก้ token 1 ตัวอักษร (ต้องถูกปฏิเสธ)</button>
+      <button id="btnLogout">ออกจากระบบ</button>
+    </p>
+    <p class="muted">บัญชีส่วนตัว (gmail): ถ้า Google หรือหน้านี้ขึ้นว่าไม่อนุญาต กดปุ่มนี้ → <button id="btnGmailBlocked">บัญชีส่วนตัวถูกปฏิเสธจริง</button></p>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>ข้อ 3 · เรียกหลังบ้านจากเบราว์เซอร์ที่ไม่ได้ล็อกอิน Google</h2>
+      <p class="muted">เปิดหน้านี้ใน <b>หน้าต่างไม่ระบุตัวตน</b> (Chrome: Ctrl/⌘ + Shift + N) แล้วกดปุ่มนี้ <b>ก่อน</b>ล็อกอิน</p>
+      <p><label><input type="checkbox" id="incog"> ตอนนี้อยู่ในหน้าต่างไม่ระบุตัวตน</label></p>
+      <button id="btnAnon" class="primary">ทดสอบเรียกหลังบ้าน (ยังไม่ล็อกอิน)</button>
+    </section>
+    <section class="card">
+      <h2>ข้อ 4 · หมดเวลากลางการกรอก ร่างต้องไม่หาย</h2>
+      <p class="muted">ติ๊ก "อายุสั้น 60 วินาที" แล้วล็อกอิน · พิมพ์ข้อความ · รอให้นับถอยหลังหมด · กด "บันทึก" → ระบบต้องให้ล็อกอินใหม่ แล้วข้อความยังอยู่</p>
+      <div class="muted" id="countdown"></div>
+      <textarea id="draft" placeholder="พิมพ์ข้อความทดลองที่นี่ (บันทึกในเครื่องอัตโนมัติ)"></textarea>
+      <button id="btnDraftSave" class="primary">บันทึก</button>
+    </section>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>ข้อ 5 · เขียน/อ่าน Spreadsheet 10 ค่า</h2>
+      <button id="btnSheet" class="primary">ทดสอบ 10 ค่า</button>
+    </section>
+    <section class="card">
+      <h2>ข้อ 6 · ยิงพร้อมกัน 30 คำสั่ง</h2>
+      <button id="btnSeed">เตรียมตารางจำลอง 250 แถว</button>
+      <button id="btnLoad" class="primary">ยิง 30 คำสั่งพร้อมกัน</button>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>ข้อ 7 · ไฟล์แนบและสิทธิ์ผู้ดูที่โฟลเดอร์</h2>
+    <p>1) <button id="btnUpload" class="primary">อัปไฟล์สุ่ม 9 MB</button> หรือเลือกไฟล์เอง <input type="file" id="pick"></p>
+    <p>2) อีเมลบัญชีทดสอบผู้ดู (ต้องอยู่ในรายการที่ครูอนุญาต): <input type="email" id="viewer" size="30" placeholder="ชื่อ@pp.ac.th">
+       <button id="btnGrant">ให้สิทธิ์ผู้ดูที่โฟลเดอร์ปี</button> <button id="btnRevoke">ถอนสิทธิ์</button> <button id="btnBulk">จับเวลาให้/ถอน 50 โฟลเดอร์</button></p>
+    <p>3) ครูตรวจด้วยตา (ใช้บัญชีผู้ดู ไม่ใช่ pp_planning):</p>
+    <p>
+      <label><input type="checkbox" class="m7" data-k="noMail"> ไม่มีอีเมลแจ้งแชร์เข้า</label>
+      <label><input type="checkbox" class="m7" data-k="canOpen"> เปิดไฟล์ในโฟลเดอร์กิจกรรมได้ (สืบทอดจากโฟลเดอร์ปี)</label>
+      <label><input type="checkbox" class="m7" data-k="cannotDelete"> ลบไฟล์ไม่ได้</label>
+      <label><input type="checkbox" class="m7" data-k="closedAfterRevoke"> ถอนแล้วเปิดไม่ได้</label>
+    </p>
+    <div id="links" class="muted"></div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>ข้อ 8–9 · ไดเรกทอรีโดเมน และโควตาอีเมล</h2>
+      <button id="btnDir">นับรายชื่อที่ pp_planning เห็น</button>
+      <button id="btnMail">อ่านโควตาอีเมลคงเหลือวันนี้</button>
+    </section>
+    <section class="card">
+      <h2>ข้อ 1, 10, 11 · ครูยืนยัน</h2>
+      <p><button data-confirm="1">ข้อ 1 สร้าง OAuth client ได้ ไม่ผูกบัตร</button></p>
+      <p><a href="print.html" target="_blank">เปิดหน้าพิมพ์ทดลอง</a> · <a href="print.html?preview=1" target="_blank">แบบ "ตัวอย่าง" มีลายน้ำ</a></p>
+      <p><button data-confirm="11c">ข้อ 11 Chrome พิมพ์ตรง</button> <button data-confirm="11e">ข้อ 11 Edge พิมพ์ตรง</button></p>
+    </section>
+  </div>
+
+  <section class="card"><h2>บันทึกการทำงาน</h2><div class="log" id="log"></div></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

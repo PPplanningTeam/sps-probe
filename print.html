@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>หน้าพิมพ์ทดลอง S01</title>
+<style>
+  /* Geometry copied from a real ppksar PM2 memo (rpt=16), measured in cm / pt. */
+  @font-face { font-family: "TH Sarabun New"; src: url(fonts/THSarabunNew.woff2) format("woff2"); font-weight: 400; }
+  @font-face { font-family: "TH Sarabun New"; src: url(fonts/THSarabunNewBold.woff2) format("woff2"); font-weight: 700; }
+  @page { size: A4; margin: 0; }            /* no browser header/footer area */
+  html, body { margin: 0; padding: 0; background: #e9e7e2; }
+  body { font-family: "TH Sarabun New"; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .bar { font: 18px/1.4 "TH Sarabun New", sans-serif; padding: 10px 16px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .bar button { font: inherit; padding: 2px 14px; border-radius: 8px; border: 1px solid #1f4e8c; background: #1f4e8c; color: #fff; cursor: pointer; }
+  .page { position: relative; width: 210mm; height: 297mm; margin: 0 auto 20px; background: #fff; overflow: hidden; box-shadow: 0 1px 6px rgba(0,0,0,.15); }
+  .ln { position: absolute; white-space: pre; line-height: 1; margin-top: 0.16cm; } /* glyph box sits ~0.16 cm above the CSS line top */
+  .b { font-weight: 700; }
+  .s168 { font-size: 16.8pt; } .s152 { font-size: 15.2pt; } .s145 { font-size: 14.5pt; } .s138 { font-size: 13.8pt; }
+  .s129 { font-size: 12.9pt; } .s122 { font-size: 12.2pt; } .s114 { font-size: 11.4pt; }
+  .ctr { left: 2.54cm; width: 16.83cm; text-align: center; }
+  .garuda { position: absolute; left: 2.5cm; top: 0.86cm; width: 1.88cm; height: 1.81cm; }
+  table.money { position: absolute; left: 2.54cm; top: 17.9cm; width: 16.83cm; border-collapse: collapse; }
+  table.money td { border: 0.5pt solid #000; padding: 0.05cm 0.1cm; line-height: 1; vertical-align: middle; }
+  table.money td.r { text-align: right; }
+  .wm { display: none; position: absolute; left: 0; top: 11cm; width: 210mm; text-align: center; font-size: 110pt; font-weight: 700; color: rgba(170, 20, 20, .13); transform: rotate(-35deg); pointer-events: none; }
+  .preview .wm { display: block; }
+  @media print { html, body { background: #fff; } .bar { display: none; } .page { margin: 0; box-shadow: none; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button id="btnPrint">พิมพ์ / บันทึกเป็น PDF</button>
+  <span id="fontState">กำลังโหลดฟอนต์…</span>
+  <span>ตอนพิมพ์: ขนาด A4 · ระยะขอบ "ค่าเริ่มต้น" หรือ "ไม่มี" · สเกล 100% · ปิด "ส่วนหัวและส่วนท้าย"</span>
+</div>
+
+<div class="page" id="page">
+  <img class="garuda" src="garuda.png" alt="ตราครุฑ">
+  <div class="ln b s168 ctr" style="top:1.77cm">บันทึกข้อความ</div>
+  <div class="ln s145" style="left:2.54cm; top:2.78cm"><b>ส่วนราชการ</b>      โรงเรียนพิษณุโลกพิทยาคม อำเภอเมืองพิษณุโลก จังหวัดพิษณุโลก</div>
+  <div class="ln s145" style="left:2.54cm; top:3.41cm"><b>ที่</b>...................</div>
+  <div class="ln s145" style="left:10.79cm; top:3.41cm"><b>วันที่</b>  2  เดือน  ธันวาคม  พ.ศ. 2569</div>
+  <div class="ln s138" style="left:2.54cm; top:4.05cm"><b>เรื่อง</b>  ขออนุมัติดำเนินงานตามโครงการ/กิจกรรม</div>
+  <div class="ln s138" style="left:2.64cm; top:4.69cm">        ด้วยกลุ่มงานตัวอย่าง (ข้อมูลทดลอง ไม่ใช่เอกสารจริง) มีความประสงค์ขอดำเนินกิจกรรมทดลองที่ 71-001 ตาม</div>
+  <div class="ln s138" style="left:2.54cm; top:5.39cm">แผนปฏิบัติการประจำปีงบประมาณ พ.ศ. 2571  โครงการทดลอง  กิจกรรมทดลองระบบพิมพ์</div>
+  <div class="ln s138" style="left:2.54cm; top:6.10cm">โดยใช้เงิน  [   ]  เงินอุดหนุน   [ / ]  บกศ.   [   ]  เงินพัฒนาผู้เรียน   [   ]  อื่น ๆ</div>
+  <div class="ln s138" style="left:2.54cm; top:6.73cm">จำนวนเงิน  1,000.00  บาท  (หนึ่งพันบาทถ้วน)  ( รายละเอียดตามแนบ )</div>
+  <div class="ln s138" style="left:4.34cm; top:7.58cm">อนุมัติและแต่งตั้งกรรมการตรวจรับ ดังนี้</div>
+  <div class="ln s138" style="left:4.33cm; top:8.24cm">1. ......................................................................................................................</div>
+  <div class="ln s138" style="left:4.33cm; top:8.81cm">2. ......................................................................................................................</div>
+  <div class="ln s138" style="left:4.33cm; top:9.40cm">3. ......................................................................................................................</div>
+
+  <div class="ln s152" style="left:12.21cm; top:10.43cm">ลงชื่อ  .....................................</div>
+  <div class="ln s152" style="left:12.21cm; width:6.15cm; text-align:center; top:11.07cm">( นาย/นาง ตัวอย่าง ทดลอง )</div>
+  <div class="ln s152" style="left:12.21cm; width:6.15cm; text-align:center; top:11.70cm">ผู้รับผิดชอบกิจกรรม</div>
+  <div class="ln s152" style="left:3.07cm; top:12.82cm">ลงชื่อ  .....................................</div>
+  <div class="ln s152" style="left:3.07cm; width:6.39cm; text-align:center; top:13.53cm">(  ..........................................  )</div>
+  <div class="ln s152" style="left:3.07cm; width:6.39cm; text-align:center; top:14.23cm">หัวหน้างาน/กลุ่มสาระฯ</div>
+  <div class="ln s152" style="left:12.07cm; top:12.81cm">ลงชื่อ  .....................................</div>
+
+  <div class="ln b s138" style="left:2.54cm; top:15.01cm">ความเห็นของหัวหน้างานนโยบายและแผนงาน</div>
+  <div class="ln s138" style="left:3.39cm; top:15.64cm">ได้รับอนุมัติเงินจัดสรร    [   ]  เงินอุดหนุน   [ / ]  บกศ.   [   ]  เงินพัฒนาผู้เรียน</div>
+  <div class="ln s138" style="left:3.39cm; top:16.28cm">[ / ]  เป็นงาน / กิจกรรม / โครงการในแผนปฏิบัติการ</div>
+  <div class="ln s138" style="left:3.39cm; top:16.91cm">[   ]  ไม่อยู่ในแผนปฏิบัติการ</div>
+
+  <table class="money">
+    <tr class="b s129"><td>รายการ</td><td>เงินที่ได้รับจัดสรร</td><td class="s122">เงินที่ได้ขอเบิกไปแล้ว</td><td>เงินคงเหลือ(เดิม)</td><td>เงินที่ขอใช้ครั้งนี้</td><td class="s122">เงินคงเหลือ(ใหม่)</td></tr>
+    <tr class="s122"><td class="s138">บกศ.</td><td class="r">10,000.00</td><td class="r">0.00</td><td class="r">10,000.00</td><td class="r">1,000.00</td><td class="r">9,000.00</td></tr>
+  </table>
+
+  <div class="ln s152" style="left:2.89cm; top:20.08cm">ได้ตรวจสอบตามแผนปฏิบัติการแล้ว</div>
+  <div class="ln s152" style="left:4.29cm; top:21.09cm">ลงชื่อ ......................................</div>
+  <div class="ln s152" style="left:4.29cm; width:6.09cm; text-align:center; top:21.80cm">( หัวหน้างานแผนงาน ตัวอย่าง )</div>
+  <div class="ln s152" style="left:4.29cm; width:6.09cm; text-align:center; top:22.50cm">หัวหน้างานแผนงาน</div>
+  <div class="ln s152" style="left:12.32cm; top:21.09cm">ลงชื่อ  .....................................</div>
+  <div class="ln s152" style="left:12.32cm; width:6.38cm; text-align:center; top:21.80cm">( รองผู้อำนวยการ ตัวอย่าง )</div>
+  <div class="ln s152" style="left:12.32cm; width:6.38cm; text-align:center; top:22.50cm">รองผู้อำนวยการกลุ่มงบประมาณ</div>
+
+  <div class="ln s152" style="left:2.96cm; top:23.34cm">ความเห็นของผู้อำนวยการโรงเรียน</div>
+  <div class="ln s152" style="left:10.15cm; top:23.34cm">อนุมัติ</div>
+  <div class="ln s152" style="left:12.69cm; top:23.34cm">ไม่อนุมัติ ด้วยเหตุผล ดังนี้</div>
+  <div class="ln s114" style="left:2.89cm; top:24.29cm">...........................................................................................................................................................................................................</div>
+  <div class="ln s152 ctr" style="top:25.21cm">.....................................</div>
+  <div class="ln s152 ctr" style="top:25.92cm">( ผู้อำนวยการ ตัวอย่าง )</div>
+  <div class="ln s152 ctr" style="top:26.62cm">ผู้อำนวยการโรงเรียนพิษณุโลกพิทยาคม</div>
+
+  <div class="wm">ตัวอย่าง</div>
+</div>
+
+<script>
+  (function () {
+    'use strict';
+    var preview = /[?&]preview=1\b/.test(location.search);
+    if (preview) document.body.classList.add('preview');
+    var state = document.getElementById('fontState');
+    document.fonts.ready.then(function () {
+      var ok = document.fonts.check('16pt "TH Sarabun New"') && document.fonts.check('bold 16pt "TH Sarabun New"');
+      state.textContent = ok ? 'ฟอนต์ TH Sarabun New พร้อม' + (preview ? ' · โหมดตัวอย่าง (มีลายน้ำ)' : '') : 'ฟอนต์ยังไม่พร้อม — อย่าเพิ่งพิมพ์';
+      document.documentElement.setAttribute('data-fonts', ok ? 'ready' : 'missing');
+    });
+    document.getElementById('btnPrint').onclick = function () {
+      document.fonts.ready.then(function () { window.print(); });  // print only after the font is in
+    };
+  })();
+</script>
+</body>
+</html>
