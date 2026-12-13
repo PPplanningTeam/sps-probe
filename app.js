@@ -28,7 +28,20 @@
   let S = { token: ss.get('sps.token'), user: JSON.parse(ss.get('sps.user') || 'null') };
   let timer = null;
 
-  function log(msg) { const el = $('log'); el.textContent = new Date().toLocaleTimeString('th-TH') + '  ' + msg + '\n' + el.textContent; }
+  let lastBtn = null;
+  function log(msg) {
+    const line = new Date().toLocaleTimeString('th-TH') + '  ' + msg;
+    const el = $('log'); el.textContent = line + '\n' + el.textContent;
+    // feedback where the teacher is looking: under the section of the last button, plus a toast
+    const sec = lastBtn && lastBtn.closest('section');
+    if (sec) {
+      let fb = sec.querySelector(':scope > .fb');
+      if (!fb) { fb = document.createElement('div'); fb.className = 'fb'; sec.appendChild(fb); }
+      fb.textContent = line + (fb.textContent ? '\n' + fb.textContent.split('\n').slice(0, 3).join('\n') : '');
+    }
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(log._t); log._t = setTimeout(() => t.classList.remove('show'), 6000);
+  }
   function setResult(id, status, note) {
     R[id] = { status: status, note: note, ts: new Date().toISOString() };
     store.set('sps.results', R);
@@ -363,6 +376,20 @@
   // item 10 is filled by the build session
   if (CFG.CLASP && CFG.CLASP.done) { R['10'] = { status: 'PASS', note: CFG.CLASP.note }; }
 
+  // busy state on every button: the teacher sees the click landed and when it finished
+  document.querySelectorAll('button').forEach((b) => {
+    const f = b.onclick;
+    if (!f) return;
+    b.onclick = async (e) => {
+      if (b.disabled) return;
+      lastBtn = b;
+      const label = b.textContent;
+      b.disabled = true; b.classList.add('busy'); b.textContent = '⏳ ' + label;
+      log('กด "' + label + '" — กำลังทำงาน…');
+      try { await f.call(b, e); } catch (err) { log('ผิดพลาด: ' + (err && err.message || err)); }
+      finally { b.disabled = false; b.classList.remove('busy'); b.textContent = label; b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 1500); }
+    };
+  });
   render();
   restoreDraft();
   startCountdown();

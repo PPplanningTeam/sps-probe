@@ -35,8 +35,13 @@
   @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
   label { margin-right: 14px; }
   .muted { color: var(--muted); }
+  .fb { margin-top: 8px; padding: 6px 10px; background: #eef6ff; border-left: 3px solid #2b6cb0; border-radius: 6px; font-size: 14px; white-space: pre-wrap; }
+  button.busy { opacity: .7; cursor: progress; }
+  button.done { outline: 2px solid #2f855a; }
+  #toast { position: fixed; right: 16px; bottom: 16px; max-width: 420px; padding: 10px 14px; background: #1a202c; color: #fff; border-radius: 10px; font-size: 15px; opacity: 0; transform: translateY(8px); transition: all .2s; pointer-events: none; z-index: 9; }
+  #toast.show { opacity: .95; transform: none; }
 </style>
-<script src="config.js?v=2"></script>
+<script src="config.js?v=3"></script>
 </head>
 <body>
 <main>
@@ -127,6 +132,7 @@
 
   <section class="card"><h2>บันทึกการทำงาน</h2><div class="log" id="log"></div></section>
 </main>
-<script src="app.js?v=2"></script>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js?v=3"></script>
 </body>
 </html>
