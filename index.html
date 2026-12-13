@@ -27,7 +27,7 @@
   button { font: inherit; font-size: 19px; padding: 2px 14px; border-radius: 8px; border: 1px solid var(--acc); background: #fff; color: var(--acc); cursor: pointer; margin: 3px 6px 3px 0; }
   button.primary { background: var(--acc); color: #fff; }
   button:disabled { opacity: .45; cursor: default; }
-  input[type=email], textarea { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  input[type=email], input[type=text], input[type=password], textarea { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
   textarea { width: 100%; min-height: 90px; }
   .log { font: 14px/1.4 ui-monospace, Menlo, monospace; background: #faf9f7; border: 1px solid var(--line); border-radius: 8px; padding: 8px; white-space: pre-wrap; max-height: 220px; overflow: auto; margin-top: 8px; }
   .hello { font-size: 28px; font-weight: 700; }
@@ -36,7 +36,6 @@
   label { margin-right: 14px; }
   .muted { color: var(--muted); }
 </style>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="config.js"></script>
 </head>
 <body>
@@ -50,18 +49,25 @@
     <p><button id="btnExport">คัดลอกผลทั้งหมด (ไม่มีชื่อ/อีเมล)</button> <button id="btnReset">ล้างผลในเครื่องนี้</button></p>
   </section>
 
-  <section class="card">
-    <h2>ข้อ 2–4 · ล็อกอินด้วยบัญชีโรงเรียน</h2>
-    <div class="hello" id="hello">ยังไม่ได้ล็อกอิน</div>
-    <p><label><input type="checkbox" id="shortTtl"> ล็อกอินแบบอายุสั้น 60 วินาที (ใช้ทดสอบข้อ 4)</label></p>
-    <div id="gsiBtn"></div>
-    <p>
-      <button id="btnWhoami">ถามหลังบ้านว่าฉันคือใคร</button>
-      <button id="btnTamper">ลองแก้ token 1 ตัวอักษร (ต้องถูกปฏิเสธ)</button>
-      <button id="btnLogout">ออกจากระบบ</button>
-    </p>
-    <p class="muted">บัญชีส่วนตัว (gmail): ถ้า Google หรือหน้านี้ขึ้นว่าไม่อนุญาต กดปุ่มนี้ → <button id="btnGmailBlocked">บัญชีส่วนตัวถูกปฏิเสธจริง</button></p>
-  </section>
+  <div class="grid">
+    <section class="card">
+      <h2>ข้อ 1 · ใช้ครั้งแรก: รับรหัสยืนยันทางอีเมล แล้วตั้งรหัสผ่าน</h2>
+      <p>ชื่อผู้ใช้ (ชื่อหน้า @ ของอีเมล pp.ac.th): <input type="text" id="u1" size="18" autocomplete="username"></p>
+      <p><button id="btnCode" class="primary">ขอรหัสยืนยันทางอีเมล</button> <button id="btnGotMail">ได้อีเมลแล้ว</button> <span class="muted" id="codeInfo"></span></p>
+      <p>รหัสยืนยัน 6 หลัก: <input type="text" id="code" size="8" inputmode="numeric" autocomplete="one-time-code">
+         รหัสผ่านใหม่ (อย่างน้อย 8 ตัว): <input type="password" id="newPw" size="16" autocomplete="new-password"></p>
+      <p><button id="btnSetPw" class="primary">ตั้งรหัสผ่าน</button> <button id="btnBench">วัดเวลาคำนวณ hash</button></p>
+      <p class="muted">ทดสอบรหัสยืนยัน (ส่งอีเมลใหม่ทุกครั้ง): <button id="btnCodeWrong">ผิด 5 ครั้งแล้วใช้รหัสจริง</button> <button id="btnCodeReuse">ใช้รหัสเดิมซ้ำ</button> <button id="btnCodeExpire">รหัสอายุ 30 วินาที แล้วรอให้หมด</button></p>
+    </section>
+    <section class="card">
+      <h2>ข้อ 2 · ล็อกอินด้วยชื่อผู้ใช้ + รหัสผ่าน</h2>
+      <div class="hello" id="hello">ยังไม่ได้ล็อกอิน</div>
+      <p>ชื่อผู้ใช้: <input type="text" id="u2" size="18" autocomplete="username"> รหัสผ่าน: <input type="password" id="pw" size="16" autocomplete="current-password"></p>
+      <p><label><input type="checkbox" id="shortTtl"> อายุสั้น 60 วินาที (ใช้ทดสอบข้อ 4)</label></p>
+      <p><button id="btnLogin" class="primary">เข้าสู่ระบบ</button> <button id="btnLogout">ออกจากระบบ</button> <button id="btnWhoami">ถามหลังบ้านว่าฉันคือใคร</button></p>
+      <p class="muted">ทดสอบ: <button id="btnUnknown">ชื่อนอกรายชื่อ</button> <button id="btnLockout">รหัสผิด 5 ครั้ง → ต้องถูกล็อก</button> <button id="btnTamper">แก้ token 1 ตัวอักษร</button></p>
+    </section>
+  </div>
 
   <div class="grid">
     <section class="card">
@@ -113,8 +119,7 @@
       <button id="btnMail">อ่านโควตาอีเมลคงเหลือวันนี้</button>
     </section>
     <section class="card">
-      <h2>ข้อ 1, 10, 11 · ครูยืนยัน</h2>
-      <p><button data-confirm="1">ข้อ 1 สร้าง OAuth client ได้ ไม่ผูกบัตร</button></p>
+      <h2>ข้อ 11 · ครูยืนยันหน้าพิมพ์</h2>
       <p><a href="print.html" target="_blank">เปิดหน้าพิมพ์ทดลอง</a> · <a href="print.html?preview=1" target="_blank">แบบ "ตัวอย่าง" มีลายน้ำ</a></p>
       <p><button data-confirm="11c">ข้อ 11 Chrome พิมพ์ตรง</button> <button data-confirm="11e">ข้อ 11 Edge พิมพ์ตรง</button></p>
     </section>

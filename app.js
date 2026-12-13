@@ -3,8 +3,8 @@
   'use strict';
   const CFG = window.CFG;
   const ITEMS = [
-    ['1', 'สร้าง Google Cloud project + OAuth client ได้ ไม่ผูกบัตร'],
-    ['2', 'ปุ่ม Google → ID token → หลังบ้านตรวจ → ออก session token (HMAC) → คำสั่งถัดไปใช้ token นี้'],
+    ['1', 'รหัสยืนยัน 6 หลักถึงอีเมล @pp.ac.th · ตั้งรหัสผ่านเอง · Sheet ไม่มีรหัสจริง · รหัสยืนยันผิดเกิน/ใช้ซ้ำ/หมดอายุใช้ไม่ได้'],
+    ['2', 'ชื่อผู้ใช้ + รหัสผ่าน → session token (HMAC) → คำสั่งถัดไปใช้ token · ชื่อนอกรายชื่อถูกปฏิเสธ · ผิด 5 ครั้งถูกล็อก'],
     ['3', 'web app แบบ Anyone เรียกได้จากเบราว์เซอร์ที่ไม่ได้ล็อกอิน Google'],
     ['4', 'token หมดอายุ/ถูกแก้ = ปฏิเสธ · หมดกลางการกรอกแล้วร่างยังอยู่'],
     ['5', 'Spreadsheet 10 ค่า เขียนแล้วอ่านกลับเป๊ะ'],
@@ -72,27 +72,128 @@
 
   // ---- item 2: login ----
   function draftKey() { return S.user ? 'sps.draft:' + S.user.email + ':71-001' : null; }
-  async function onCredential(resp) {
+  const MSG = { BAD_LOGIN: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', LOCKED: 'บัญชีถูกล็อกชั่วคราว', CODE_WRONG: 'รหัสยืนยันไม่ถูกต้อง',
+    CODE_EXPIRED: 'รหัสยืนยันหมดอายุ', CODE_USED: 'รหัสยืนยันนี้ใช้ไปแล้ว', CODE_TOO_MANY_TRIES: 'ใส่รหัสยืนยันผิดเกินกำหนด ต้องขอใหม่',
+    PASSWORD_TOO_SHORT: 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัว' };
+  const say = (r) => MSG[r.code] || r.code || '';
+  const sub = (k, status, note) => { R[k] = { status: status, note: note }; store.set('sps.results', R); };
+  const pass = (k) => R[k] && R[k].status === 'PASS';
+
+  async function doLogin(username, password, quiet) {
     const ttlSec = $('shortTtl').checked ? 60 : undefined;
-    log('ได้ ID token จาก Google แล้ว กำลังแลกเป็น session token…');
-    const r = await call('login', { idToken: resp.credential, ttlSec: ttlSec });
+    const r = await call('login', { username: username, password: password, ttlSec: ttlSec });
     if (!r.ok) {
-      $('hello').textContent = 'ไม่อนุญาต (' + r.code + ')';
-      log('ล็อกอินถูกปฏิเสธ: ' + r.code);
-      if (r.code === 'NOT_ALLOWED_DOMAIN') setResult('2g', 'PASS', 'บัญชีนอกโดเมนถูกปฏิเสธที่หลังบ้าน');
-      return;
+      if (!quiet) { $('hello').textContent = say(r) + (r.retryAfterSec ? ' (อีก ' + r.retryAfterSec + ' วินาที)' : ''); log('ล็อกอินไม่ผ่าน: ' + r.code); }
+      return r;
     }
-    S = { token: r.token, user: { name: r.name, email: r.email, exp: r.exp } };
+    S = { token: r.token, user: { name: r.name, email: r.email, username: r.username, exp: r.exp } };
     ss.set('sps.token', r.token); ss.set('sps.user', JSON.stringify(S.user));
-    log('ล็อกอินสำเร็จ อายุ token ' + r.ttlSec + ' วินาที (' + r._clientMs + ' ms)');
+    log('ล็อกอินสำเร็จ อายุ token ' + r.ttlSec + ' วินาที · hash ' + r.hashMs + ' ms (' + r.iter + ' รอบ) · รวม ' + r._clientMs + ' ms');
     const w = await call('whoami');
-    if (w.ok) setResult('2', 'PASS', 'login ' + r._clientMs + ' ms · คำสั่งถัดไปด้วย session token ' + w._clientMs + ' ms · อายุ ' + Math.round(r.ttlSec / 3600 * 10) / 10 + ' ชม.');
-    else setResult('2', 'FAIL', 'whoami: ' + w.code);
+    sub('2ok', w.ok ? 'PASS' : 'FAIL', w.ok ? 'ล็อกอิน ' + (r._clientMs / 1000).toFixed(1) + ' วิ (hash ' + r.hashMs + ' ms) · คำสั่งถัดไปด้วย token ' + (w._clientMs / 1000).toFixed(1) + ' วิ' : 'whoami: ' + w.code);
+    sum2();
     const p3 = R['3pre'];
     if (p3 && p3.status === 'PASS') setResult('3', 'PASS', p3.note + ' · ล็อกอินในหน้าต่างเดียวกันสำเร็จ');
     restoreDraft();
     startCountdown();
     render();
+    return r;
+  }
+  $('btnLogin').onclick = () => doLogin($('u2').value, $('pw').value);
+  $('btnUnknown').onclick = async () => {
+    const r = await call('login', { username: 'no-such-user-' + Date.now().toString(36), password: 'whatever-123' });
+    sub('2unknown', r.code === 'BAD_LOGIN' ? 'PASS' : 'FAIL', 'ชื่อนอกรายชื่อ → ' + (say(r) || 'เข้าได้!'));
+    log('ชื่อนอกรายชื่อ → ' + r.code); sum2();
+  };
+  $('btnLockout').onclick = async () => {
+    const u = $('u2').value, good = $('pw').value;
+    if (!u || !good) { log('ใส่ชื่อผู้ใช้และรหัสผ่านที่ถูกต้องในข้อ 2 ก่อน'); return; }
+    const codes = [];
+    for (let i = 1; i <= 5; i++) codes.push((await call('login', { username: u, password: 'wrong-' + i + '-' + Date.now() })).code);
+    const right = await call('login', { username: u, password: good });
+    log('ผิด 5 ครั้ง: ' + codes.join(', ') + ' · ใส่ถูกทันที → ' + right.code);
+    const locked = codes[4] === 'LOCKED' && right.code === 'LOCKED';
+    if (!locked) { sub('2lock', 'FAIL', 'ไม่ถูกล็อก: ' + codes.join(',') + ' / ' + right.code); sum2(); return; }
+    const wait = (right.retryAfterSec || 120) + 3;
+    log('ถูกล็อกแล้ว รอ ' + wait + ' วินาทีแล้วลองใหม่อัตโนมัติ…');
+    setTimeout(async () => {
+      const after = await doLogin(u, good, true);
+      sub('2lock', after.ok ? 'PASS' : 'FAIL', 'ผิด 5 ครั้ง → ล็อก (ใส่ถูกก็เข้าไม่ได้) · พ้น ' + wait + ' วิ → ' + (after.ok ? 'เข้าได้' : after.code) + ' (ระบบจริงล็อก 15 นาที)');
+      sum2();
+    }, wait * 1000);
+  };
+  function sum2() {
+    const all = pass('2ok') && pass('2unknown') && pass('2lock');
+    setResult('2', all ? 'PASS' : 'WAIT', ['2ok', '2unknown', '2lock'].map((k) => (R[k] ? R[k].note : '…')).join(' · '));
+  }
+
+  // ---- item 1: first use by email code ----
+  let codeClickedAt = 0;
+  $('btnCode').onclick = async () => {
+    const r = await call('requestCode', { username: $('u1').value });
+    codeClickedAt = Date.now();
+    $('codeInfo').textContent = r.message ? r.message + ' · ส่งเมื่อ ' + new Date().toLocaleTimeString('th-TH') : r.code;
+    log('ขอรหัสยืนยัน → ' + (r.message || r.code) + (r.sendMs ? ' (ส่ง ' + r.sendMs + ' ms)' : ''));
+  };
+  $('btnGotMail').onclick = () => {
+    if (!codeClickedAt) { log('กดขอรหัสก่อน'); return; }
+    const sec = Math.round((Date.now() - codeClickedAt) / 1000);
+    sub('1mail', sec <= 300 ? 'PASS' : 'FAIL', 'อีเมลถึงกล่องใน ≤ ' + sec + ' วิ');
+    log('อีเมลถึงใน ' + sec + ' วินาที (นับถึงตอนกดปุ่ม)'); sum1();
+  };
+  let lastCode = '', lastPw = '';
+  $('btnSetPw').onclick = async () => {
+    lastCode = $('code').value.trim(); lastPw = $('newPw').value;
+    const r = await call('setPassword', { username: $('u1').value, code: lastCode, newPassword: lastPw });
+    if (!r.ok) { log('ตั้งรหัสผ่านไม่ได้: ' + say(r)); return; }
+    log('ตั้งรหัสผ่านแล้ว (' + r.iter + ' รอบ hash ' + r.hashMs + ' ms)');
+    $('u2').value = $('u1').value; $('pw').value = lastPw;
+    const login = await doLogin($('u1').value, lastPw);
+    if (!login.ok) { sub('1set', 'FAIL', 'ตั้งได้แต่ล็อกอินไม่ได้: ' + login.code); sum1(); return; }
+    const scan = await call('scanFor', { needle: lastPw });
+    sub('1set', scan.ok && scan.hits === 0 ? 'PASS' : 'FAIL', 'ตั้งรหัสเองได้ (hash ' + r.iter + ' รอบ ' + r.hashMs + ' ms) · ค้นรหัสจริงใน Sheet ' + scan.cells + ' ช่อง เจอ ' + scan.hits);
+    sum1();
+  };
+  $('btnCodeReuse').onclick = async () => {
+    if (!lastCode) { log('ตั้งรหัสผ่านด้วยรหัสยืนยันก่อน'); return; }
+    const r = await call('setPassword', { username: $('u1').value, code: lastCode, newPassword: 'another-pass-123' });
+    sub('1reuse', !r.ok ? 'PASS' : 'FAIL', 'ใช้รหัสยืนยันซ้ำ → ' + (r.ok ? 'ใช้ได้!' : say(r)));
+    log('ใช้รหัสซ้ำ → ' + (r.code || 'ตั้งได้!')); sum1();
+  };
+  $('btnCodeWrong').onclick = async () => {
+    const real = $('code').value.trim();
+    if (!real || real === lastCode) { log('ขั้นตอน: กด "ขอรหัสยืนยัน" ใหม่ → ใส่รหัสจริงจากอีเมลในช่อง → กดปุ่มนี้'); return; }
+    const codes = [];
+    for (let i = 0; i < 5; i++) codes.push((await call('setPassword', { username: $('u1').value, code: String((Number(real) + 1 + i) % 1000000).padStart(6, '0'), newPassword: 'another-pass-123' })).code);
+    const r = await call('setPassword', { username: $('u1').value, code: real, newPassword: 'another-pass-123' });
+    sub('1wrong', !r.ok && r.code === 'CODE_TOO_MANY_TRIES' ? 'PASS' : 'FAIL', 'ผิด 5 ครั้งแล้วใส่รหัสจริง → ' + (r.ok ? 'ใช้ได้!' : say(r)));
+    log('ผิด 5: ' + codes.join(',') + ' → รหัสจริง ' + (r.code || 'ใช้ได้!')); sum1();
+  };
+  let expireAt = 0;
+  $('btnCodeExpire').onclick = async () => {
+    if (!expireAt) {
+      const r = await call('requestCode', { username: $('u1').value, ttlSec: 30 });
+      expireAt = Date.now() + 33000;
+      log('ส่งรหัสอายุ 30 วินาทีแล้ว (' + (r.message || r.code) + ') → ใส่รหัสจากอีเมลในช่อง แล้วกดปุ่มนี้อีกครั้ง ระบบจะรอให้หมดอายุก่อนส่ง');
+      return;
+    }
+    const real = $('code').value.trim();
+    const wait = Math.max(0, expireAt - Date.now());
+    log('รอ ' + Math.ceil(wait / 1000) + ' วินาทีให้รหัสหมดอายุ…');
+    setTimeout(async () => {
+      const r = await call('setPassword', { username: $('u1').value, code: real, newPassword: 'another-pass-123' });
+      sub('1expire', !r.ok && r.code === 'CODE_EXPIRED' ? 'PASS' : 'FAIL', 'รหัสหมดอายุแล้วใส่ → ' + (r.ok ? 'ใช้ได้!' : say(r)));
+      expireAt = 0; log('รหัสหมดอายุ → ' + (r.code || 'ใช้ได้!')); sum1();
+    }, wait);
+  };
+  $('btnBench').onclick = async () => {
+    const r = await call('hashBench');
+    sub('1bench', r.ok ? 'PASS' : 'FAIL', r.ok ? 'hash 1,000/5,000/20,000 รอบ = ' + r.ms[1000] + '/' + r.ms[5000] + '/' + r.ms[20000] + ' ms' : r.code);
+    log('วัด hash: ' + JSON.stringify(r.ms || r.code)); sum1();
+  };
+  function sum1() {
+    const keys = ['1mail', '1set', '1reuse', '1wrong', '1expire', '1bench'];
+    setResult('1', keys.every(pass) ? 'PASS' : 'WAIT', keys.map((k) => (R[k] ? R[k].note : '…')).join(' · '));
   }
   function startCountdown() {
     clearInterval(timer);
@@ -141,7 +242,6 @@
   async function fetchWith(token, action) { const keep = S.token; S.token = token; const r = await call(action); S.token = keep; return r; }
   $('btnWhoami').onclick = async () => { const r = await call('whoami'); log('whoami → ' + (r.ok ? r.name : r.code) + ' (' + r._clientMs + ' ms)'); };
   $('btnLogout').onclick = () => { S = { token: null, user: null }; ss.set('sps.token', null); ss.set('sps.user', null); render(); log('ออกจากระบบแล้ว'); };
-  $('btnGmailBlocked').onclick = () => { R['2g'] = { status: 'PASS', note: 'ครูยืนยันบัญชีส่วนตัวถูกปฏิเสธ' }; store.set('sps.results', R); log('บันทึก: บัญชีส่วนตัวถูกปฏิเสธ'); };
 
   // ---- item 3: anonymous call ----
   $('btnAnon').onclick = async () => {
@@ -247,7 +347,6 @@
   document.querySelectorAll('[data-confirm]').forEach((b) => {
     b.onclick = () => {
       const k = b.dataset.confirm;
-      if (k === '1') { setResult('1', 'PASS', 'ครูยืนยัน: สร้าง project + OAuth client ได้ ไม่ผูกบัตร'); return; }
       R[k] = { status: 'PASS', note: k === '11c' ? 'Chrome' : 'Edge' }; store.set('sps.results', R);
       const c = R['11c'], e = R['11e'];
       setResult('11', c && e ? 'PASS' : 'WAIT', 'ครูยืนยันพิมพ์ตรง: ' + [c ? 'Chrome' : null, e ? 'Edge' : null].filter(Boolean).join(' + ') + ((R['11m'] || {}).note ? ' · ' + R['11m'].note : ''));
@@ -264,12 +363,6 @@
   // item 10 is filled by the build session
   if (CFG.CLASP && CFG.CLASP.done) { R['10'] = { status: 'PASS', note: CFG.CLASP.note }; }
 
-  function initGsi() {
-    if (!window.google || !google.accounts || !google.accounts.id) { setTimeout(initGsi, 200); return; }
-    google.accounts.id.initialize({ client_id: CFG.CLIENT_ID, callback: onCredential, auto_select: false, cancel_on_tap_outside: true });
-    google.accounts.id.renderButton($('gsiBtn'), { theme: 'outline', size: 'large', text: 'signin_with', locale: 'th' });
-  }
-  initGsi();
   render();
   restoreDraft();
   startCountdown();
