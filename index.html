@@ -41,7 +41,7 @@
   #toast { position: fixed; right: 16px; bottom: 16px; max-width: 420px; padding: 10px 14px; background: #1a202c; color: #fff; border-radius: 10px; font-size: 15px; opacity: 0; transform: translateY(8px); transition: all .2s; pointer-events: none; z-index: 9; }
   #toast.show { opacity: .95; transform: none; }
 </style>
-<script src="config.js?v=3"></script>
+<script src="config.js?v=4"></script>
 </head>
 <body>
 <main>
@@ -99,6 +99,7 @@
       <h2>ข้อ 6 · ยิงพร้อมกัน 30 คำสั่ง</h2>
       <button id="btnSeed">เตรียมตารางจำลอง 250 แถว</button>
       <button id="btnLoad" class="primary">ยิง 30 คำสั่งพร้อมกัน</button>
+      <button id="btnLoadRow">ยิง 30 คำสั่ง (อ่านแถวเดียว)</button>
     </section>
   </div>
 
@@ -133,6 +134,6 @@
   <section class="card"><h2>บันทึกการทำงาน</h2><div class="log" id="log"></div></section>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
