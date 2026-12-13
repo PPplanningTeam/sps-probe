@@ -285,11 +285,13 @@
   $('btnSeed').onclick = async () => { const r = await call('seedMock'); log('ตารางจำลอง: ' + (r.ok ? r.rows + ' แถว' : r.code)); };
   $('btnLoad').onclick = () => runLoad('sheet');
   $('btnLoadRow').onclick = () => runLoad('row');
-  async function runLoad(mode) {
+  $('btnLoadSpread').onclick = () => runLoad('row', 500);
+  async function runLoad(mode, gapMs) {
+    const key = mode + (gapMs ? '.spread' : '');
     const runId = 'run' + Date.now();
-    log('ข้อ 6 (' + (mode === 'row' ? 'อ่านแถวเดียว' : 'อ่านทั้งตาราง') + '): ยิง 30 คำสั่งพร้อมกัน ' + runId + '…');
+    log('ข้อ 6 (' + key + '): ยิง 30 คำสั่ง ' + (gapMs ? 'ทยอยทุก ' + gapMs + ' ms' : 'พร้อมกัน') + ' ' + runId + '…');
     const t0 = performance.now();
-    const rs = await Promise.all(Array.from({ length: 30 }, (_, i) => call('load', { runId: runId, reqId: i, mode: mode })));
+    const rs = await Promise.all(Array.from({ length: 30 }, (_, i) => new Promise((ok) => setTimeout(ok, (gapMs || 0) * i)).then(() => { const t = performance.now(); return call('load', { runId: runId, reqId: i, mode: mode }).then((r) => { r._clientMs = Math.round(performance.now() - t); return r; }); })));
     const wall = Math.round(performance.now() - t0);
     const ms = rs.map((r) => r._clientMs).sort((a, b) => a - b);
     const med = (ms[14] + ms[15]) / 2;
@@ -303,11 +305,11 @@
       ' · รวมทั้งชุด ' + (wall / 1000).toFixed(1) + ' วิ · รอล็อกนานสุด ' + (lockMax / 1000).toFixed(2) + ' วิ · ในล็อกมัธยฐาน ' + (inLock.length ? (inLock[Math.floor(inLock.length / 2)] / 1000).toFixed(2) : '-') +
       ' วิ · audit_log ' + chk.auditRows + '/30 ซ้ำ ' + chk.dupReq + ' · แถวจำลองที่ถูกเขียน ' + chk.mockRowsTouched + '/30';
     fails.slice(0, 5).forEach((f) => log('  ล้ม: ' + f.code + ' ' + (f.message || f.snippet || '')));
-    log('ข้อ 6 (' + mode + '): ' + note);
-    R['6.' + mode] = { status: pass ? 'PASS' : 'FAIL', note: note }; store.set('sps.results', R);
-    const a = R['6.sheet'], b = R['6.row'];
+    log('ข้อ 6 (' + key + '): ' + note);
+    R['6.' + key] = { status: pass ? 'PASS' : 'FAIL', note: note }; store.set('sps.results', R);
+    const a = R['6.sheet'], b = R['6.row'], c = R['6.row.spread'];
     setResult('6', [a, b].some((x) => x && x.status === 'PASS') ? 'PASS' : 'FAIL',
-      'อ่านทั้งตาราง: ' + (a ? a.note : '…') + ' ‖ อ่านแถวเดียว: ' + (b ? b.note : '…'));
+      'พร้อมกัน·ทั้งตาราง: ' + (a ? a.note : '…') + ' ‖ พร้อมกัน·แถวเดียว: ' + (b ? b.note : '…') + ' ‖ กระจาย 15 วิ·แถวเดียว: ' + (c ? c.note : '…'));
   }
 
   // ---- item 7 ----
